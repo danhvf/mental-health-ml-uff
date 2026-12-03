@@ -7,21 +7,35 @@
 
 [Artigo científico (PDF)](artigo/main.pdf) · [Código de modelagem](src/modeling.py) · [Resultados publicados](resultados/resultados.json) · [Dataset OSMI 2014](https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey)
 
-## Roteiro da apresentação
+## Como apresentar (leitura intercalada com execução)
 
-| Etapa | Discussão no README | Demonstração no Colab |
+Os dois arquivos têm agora a **mesma numeração de 00 a 12**. No README, leia a seção até o aviso **EXECUTAR NO COLAB**; no notebook, localize a etapa de mesmo número e rode apenas as células indicadas. Volte ao README para ler **Após a execução — interpretar**. Não avance ao resultado seguinte antes de demonstrá-lo.
+
+**Antes de apresentar:** deixe as duas abas abertas, prepare o CSV e execute 00.1 e 00.2. As etapas 01–09 formam a demonstração científica; 10 encerra e exporta os resultados. As etapas 11–12 são apoio, se houver tempo ou perguntas.
+
+| README | Colab | Momento de retorno |
 |---|---|---|
-| 1 | Motivação e evolução da pergunta | 00 — preparar ambiente e CSV |
-| 2 | Dataset e qualidade dos dados | 01 — auditoria e EDA |
-| 3 | Desenho experimental e pré-processamento | 02 — cenários, partição e pipeline |
-| 4 | Modelos e protocolo de validação | 03 — treinamento e seleção |
-| 5 | Métricas e desempenho | 04–05 — tabela, ROC e matrizes |
-| 6 | Ablação e investigação do resultado | 06–07 — comparação e ausências |
-| 7 | Interpretabilidade e incerteza | 08–09 — permutação e bootstrap |
-| 8 | Conclusões e próximos passos | 10 — exportação |
-| Complemento | Comportamento durante treinamento | 11–12 — curvas e subgrupos |
+| [00 — Abertura](#etapa-00) | 00.1–00.2 (preparação) | Ambiente e CSV prontos |
+| [01 — Dataset e EDA](#etapa-01) | 01.1–01.2 | Auditoria e gráficos |
+| [02 — Cenários e pipeline](#etapa-02) | 02.1 | Features e partição |
+| [03 — Treinamento](#etapa-03) | 03.1 | Tabela de seleção por CV |
+| [04 — Avaliação](#etapa-04) | 04.1 | Métricas de teste |
+| [05 — ROC e matrizes](#etapa-05) | 05.1 | Curvas e erros |
+| [06 — Ablação](#etapa-06) | 06.1 | Comparação dos cenários |
+| [07 — work_interfere](#etapa-07) | 07.1 | Tabela cruzada e ausências |
+| [08 — Permutação](#etapa-08) | 08.1 | Importância dos atributos |
+| [09 — Bootstrap](#etapa-09) | 09.1 | Intervalos de confiança |
+| [10 — Conclusão e exportação](#etapa-10) | 10.1 | Arquivos gerados |
+| [11 — Curvas de aprendizagem](#etapa-11) | 11.1–11.2 | Complementar |
+| [12 — Subgrupos por país](#etapa-12) | 12.1 | Complementar |
 
-## 1. Motivação e pergunta de pesquisa
+<a name="etapa-00"></a>
+
+## 00 — Abertura, motivação e preparação
+
+> **Antes de começar a falar:** execute 00.1 (upload do survey.csv e módulo) e 00.2 (bibliotecas e versões) no Colab. Confirme que não houve erro. Não execute as próximas etapas ainda.
+
+### Abertura — ler no README
 
 A saúde mental no setor de tecnologia envolve não apenas características individuais, mas também acesso a cuidados, benefícios oferecidos pelas empresas e percepções sobre a possibilidade de discutir dificuldades no trabalho.
 
@@ -39,9 +53,17 @@ Por isso, preservamos a motivação organizacional e refinamos o alcance da inve
 
 O propósito é acadêmico: investigar associações preditivas e discutir potenciais barreiras organizacionais ao cuidado. Não se pretende diagnosticar transtornos, estimar risco clínico futuro ou classificar funcionários para decisões de RH.
 
-## 2. Dataset e análise exploratória
+**Transição:** definida a pergunta, vamos conhecer a base que permite investigá-la.
+
+<a name="etapa-01"></a>
+
+## 01 — Dataset e análise exploratória
 
 **OSMI Mental Health in Tech Survey (2014)** — pesquisa voluntária, de corte transversal, sobre experiências de saúde mental no setor de tecnologia. Cada linha representa uma resposta ao questionário.
+
+> **EXECUTAR NO COLAB — 01.1 e 01.2.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe a quantidade de registros, as classes do target, a auditoria de idade e gênero e os gráficos de distribuição e ausências. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
 
 | Característica | Valor |
 |---|---:|
@@ -55,9 +77,11 @@ O propósito é acadêmico: investigar associações preditivas e discutir poten
 
 A classe positiva indica busca anterior por tratamento, **não prevalência de doença mental**. O equilíbrio do alvo não exigiu reamostragem artificial, mas não elimina o viés de seleção da pesquisa.
 
-**Demonstração — Colab 01:** observar distribuição do target, campos ausentes e auditoria da idade e gênero.
+**Transição:** com a base caracterizada, vamos definir quais informações entram em cada experimento.
 
-## 3. Desenho experimental e preparação
+<a name="etapa-02"></a>
+
+## 02 — Cenários, partição e pipeline
 
 Para preservar a pergunta original, investigamos primeiro o cenário exclusivamente organizacional. Depois ampliamos o conjunto de preditores e avaliamos a retirada de uma variável potencialmente problemática.
 
@@ -90,9 +114,17 @@ As variáveis de A incluem benefícios (`benefits`), conhecimento das opções d
 
 A mediana, a padronização e as categorias do encoder são ajustadas **somente nos dados de treino de cada fold**. Isso evita contaminação técnica entre treino e teste. Não resolve, por si só, problemas semânticos das variáveis ou de temporalidade.
 
-**Demonstração — Colab 02:** inspecionar o pipeline, as features e a separação estratificada.
+> **EXECUTAR NO COLAB — 02.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe as listas de atributos, os 1.007 registros de treino e 252 de teste, o pipeline e a grade da regressão logística. Em seguida, volte a este ponto do README.
 
-## 4. Modelagem e validação
+### Após a execução — interpretar
+
+Os três cenários compartilham a mesma partição. Assim a comparação não é influenciada pela troca dos registros de teste. O pipeline exibido ainda não foi ajustado nessa etapa.
+
+**Transição:** agora vamos treinar os classificadores e escolher os hiperparâmetros sem usar o teste.
+
+<a name="etapa-03"></a>
+
+## 03 — Treinamento e seleção por validação cruzada
 
 O problema é de classificação binária supervisionada. Para cada respondente, temos um vetor de características $x_i$ e um alvo $y_i$ igual a zero ou um. O modelo estima um score probabilístico $\hat p_i=P(y_i=1\mid x_i)$ e classifica como positivo se $\hat p_i\geq 0{,}5$.
 
@@ -130,14 +162,24 @@ C é o inverso da intensidade da regularização. As curvas complementares varia
 
 </details>
 
-**Demonstração — Colab 03:** executar o treinamento, observar as AUROCs de validação e os hiperparâmetros selecionados antes de consultar o teste.
+> **EXECUTAR NO COLAB — 03.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe as AUROCs de validação, os hiperparâmetros e o modelo selecionado em cada cenário. Em seguida, volte a este ponto do README.
 
-## 5. Avaliação e interpretação das métricas
+Enquanto o treinamento executa, explique a diferença entre regressão logística, árvore de decisão e Random Forest e por que o teste permanece reservado. Não apresente resultados de teste ainda.
+
+### Após a execução — interpretar
+
+A regressão logística foi selecionada nos dois cenários do experimento publicado. A e B tiveram AUROCs médias de validação de aproximadamente 0,692 e 0,899, respectivamente. A vantagem sobre a Random Forest foi marginal; isso não demonstra superioridade estatística. A ablação também é ajustada com regressão logística nesta etapa, sem consultar o teste.
+
+**Transição:** modelos escolhidos, podemos finalmente avaliar os registros reservados.
+
+<a name="etapa-04"></a>
+
+## 04 — Avaliação no teste e métricas
 
 | Métrica | O que responde |
 |---|---|
 | AUROC (principal) | O modelo tende a ordenar um positivo acima de um negativo? Considera diferentes limiares. |
-| AUPRC (average precision) | Como se comporta a relação entre precisão e recall em diferentes limiares? Implementada como AP. |
+| AP (coluna AUPRC do projeto) | Como se comporta a relação entre precisão e recall em diferentes limiares? Average precision, resumo da curva precisão-recall. |
 | Acurácia | Qual a proporção total de classificações corretas? |
 | Precisão | Entre os classificados Yes, quantos realmente declararam Yes? |
 | Recall | Entre os que declararam Yes, quantos foram identificados? |
@@ -145,7 +187,9 @@ C é o inverso da intensidade da regularização. As curvas complementares varia
 
 A AUROC não é acurácia nem mede calibração das probabilidades. A matriz de confusão detalha os acertos e erros em um limiar específico.
 
-### Resultados publicados (teste)
+> **EXECUTAR NO COLAB — 04.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe a referência Dummy e a tabela dos seis modelos com as métricas de validação e teste. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
 
 | Cenário | Algoritmo selecionado | AUROC | Acurácia | Precisão | Recall | F1 |
 |---|---|---:|---:|---:|---:|---:|
@@ -154,11 +198,33 @@ A AUROC não é acurácia nem mede calibração das probabilidades. A matriz de 
 
 A regressão logística foi selecionada nos dois cenários, com vantagem marginal sobre a Random Forest na validação cruzada. No teste de A, a floresta obteve AUROC de 0,708; isso não justifica trocar a seleção retrospectivamente. Não demonstramos superioridade estatística de uma arquitetura.
 
+**Transição:** a tabela resume o desempenho; agora vamos visualizar a discriminação e os tipos de erro.
+
+<a name="etapa-05"></a>
+
+## 05 — Curvas ROC e matrizes de confusão
+
+A curva ROC relaciona a sensibilidade à taxa de falsos positivos ao variar o limiar. A diagonal representa discriminação aleatória (AUROC 0,50). A matriz de confusão mostra os acertos e erros no limiar fixo de 0,50.
+
+> **EXECUTAR NO COLAB — 05.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe os gráficos de AUROC por algoritmo, as curvas ROC dos selecionados e as duas matrizes de confusão. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
+
 No modelo A, 83 verdadeiros positivos e 84 verdadeiros negativos correspondem a 167 acertos em 252 registros (66,3%). Os 45 falsos negativos são respondentes que declararam Yes, mas foram classificados No; não são pacientes cujo transtorno deixou de ser detectado.
 
-**Demonstração — Colab 04–05:** tabela dos seis modelos, baseline, ROC e matrizes. A referência de 0,50 na ROC indica discriminação aleatória.
+No cenário B, foram 109 verdadeiros positivos, 102 verdadeiros negativos, 22 falsos positivos e 19 falsos negativos. A melhora na classificação é real no teste, mas ainda precisamos entender de onde vem esse ganho.
 
-## 6. Ablação e investigação de work_interfere
+**Transição:** vamos comparar os cenários mantendo os registros de teste iguais.
+
+<a name="etapa-06"></a>
+
+## 06 — Comparação dos cenários e ablação
+
+Para investigar o ganho do cenário ampliado, comparamos A, B e a versão de B sem `work_interfere`. A ablação consiste em retirar uma característica, reajustar o modelo e observar a mudança de desempenho.
+
+> **EXECUTAR NO COLAB — 06.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe a tabela de métricas dos três cenários e o gráfico de AUROC com as diferenças de desempenho. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
 
 O desempenho moderado de A responde à pergunta organizacional. O grande aumento de AUROC em B motivou uma investigação adicional.
 
@@ -170,7 +236,17 @@ O desempenho moderado de A responde à pergunta organizacional. O grande aumento
 
 O ganho descritivo é de cerca de 0,060 ao adicionar idade, gênero e histórico familiar, e de 0,139 ao adicionar a variável condicional. Os modelos são reajustados sem a variável na ablação, portanto essas diferenças não constituem decomposição causal.
 
+**Transição:** o salto adicional associado a uma única variável é expressivo. Vamos investigar sua origem no questionário.
+
+<a name="etapa-07"></a>
+
+## 07 — Investigação de work_interfere
+
 **O que é work_interfere?** A pergunta indaga se uma condição de saúde mental, caso exista, interfere no trabalho. Não pergunta se o trabalho causa o transtorno ou a busca por tratamento.
+
+> **EXECUTAR NO COLAB — 07.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe a tabela cruzada de work_interfere com treatment e a barra que mostra a composição das respostas ausentes. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
 
 Dos 264 registros sem resposta:
 
@@ -181,19 +257,31 @@ O padrão de ausência é informativo. A codificação permite ao algoritmo expl
 
 A AUROC de B não é fictícia, mas responde a uma tarefa ampliada e não deve ser interpretada como desempenho das variáveis organizacionais isoladamente.
 
-**Demonstração — Colab 06–07:** gráfico de AUROC nos três cenários e tabela cruzada de work_interfere com treatment.
+**Transição:** agora verificamos se essa dependência aparece também na importância dos preditores.
 
-## 7. Interpretabilidade e incerteza
+<a name="etapa-08"></a>
 
-### Importância por permutação
+## 08 — Importância por permutação
 
 Embaralhamos uma coluna de cada vez no teste e medimos a queda média da AUROC (12 repetições). Quanto maior a queda, mais o modelo depende daquela informação neste conjunto.
 
+> **EXECUTAR NO COLAB — 08.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe os gráficos de queda média de AUROC ao permutar cada atributo em A e B. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
+
 No cenário A, destacam-se `care_options` (0,0692) e `benefits` (0,0308). Em B, `work_interfere` domina com queda média de 0,2550. Esses valores não são percentuais de risco nem estimativas causais.
 
-**Demonstração — Colab 08:** comparar os gráficos de importância em A e B.
+**Transição:** conhecemos os resultados e as variáveis relevantes; falta examinar a incerteza das métricas.
 
-### Incerteza
+<a name="etapa-09"></a>
+
+## 09 — Incerteza — bootstrap
+
+Reamostramos os registros do teste com reposição 1.000 vezes. A diferença usa os mesmos índices para os dois modelos (bootstrap pareado). Os intervalos são condicionais aos modelos treinados e ao único teste, sem capturar toda a incerteza da seleção e treinamento.
+
+> **EXECUTAR NO COLAB — 09.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe os intervalos de confiança exploratórios de A, B e da diferença pareada. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
 
 | Estimativa | IC95% bootstrap exploratório |
 |---|---|
@@ -201,11 +289,13 @@ No cenário A, destacam-se `care_options` (0,0692) e `benefits` (0,0308). Em B, 
 | AUROC B = 0,898 | [0,858; 0,933] |
 | Diferença B − A = 0,200 | [0,134; 0,263] |
 
-Reamostramos os registros do teste com reposição 1.000 vezes. A diferença usa os mesmos índices para os dois modelos (bootstrap pareado). Os intervalos são condicionais aos modelos treinados e ao único teste, sem capturar toda a incerteza da seleção e treinamento.
+Os intervalos dizem respeito ao desempenho neste conjunto de teste, condicionado ao ajuste realizado. Não substituem validação externa nem demonstram que o modelo seria adequado para decisões clínicas.
 
-**Demonstração — Colab 09:** calcular os intervalos. Colab 11, complementar: curvas de aprendizado e número de árvores, sem confundir com épocas de treinamento.
+**Transição:** com as evidências apresentadas, podemos responder às perguntas iniciais.
 
-## 8. Conclusões e próximos passos
+<a name="etapa-10"></a>
+
+## 10 — Conclusões, próximos passos e exportação
 
 **Resposta à pergunta principal:** na amostra OSMI 2014, características e percepções do trabalho têm capacidade discriminativa moderada para classificar retrospectivamente o histórico de busca por tratamento (AUROC 0,698).
 
@@ -217,6 +307,36 @@ Reamostramos os registros do teste com reposição 1.000 vezes. A diferença usa
 
 A principal contribuição do trabalho é mostrar que melhorar métricas não equivale automaticamente a responder melhor à pergunta científica.
 
+> **EXECUTAR NO COLAB — 10.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe a confirmação de que os arquivos de resultados foram gerados. Em seguida, volte a este ponto do README.
+
+### Encerramento
+
+A demonstração principal termina aqui. Os resultados ficam disponíveis para reprodução e para o artigo. Não é necessário executar as etapas 11–12 durante a fala principal.
+
+<a name="etapa-11"></a>
+
+## 11 — Complemento — curvas de aprendizagem e número de árvores
+
+Se houver tempo ou uma pergunta sobre comportamento durante treinamento, demonstre a AUROC em função da quantidade de amostras e do número de árvores. Essas curvas usam apenas o treino e a validação interna; não são épocas de redes neurais.
+
+> **EXECUTAR NO COLAB — 11.1 e 11.2.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe as curvas de treino e validação e a evolução da Random Forest. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
+
+Compare o comportamento das curvas e a eventual diferença entre treino e validação, sem afirmar que o gráfico comprova ausência de sobreajuste. O número de árvores da busca principal continua fixado em 180.
+
+<a name="etapa-12"></a>
+
+## 12 — Complemento — análise exploratória por país
+
+O país não foi utilizado como preditor. A análise complementar compara a discriminação no teste de respondentes dos EUA e de outros países.
+
+> **EXECUTAR NO COLAB — 12.1.** Rode somente a(s) célula(s) indicada(s), aguarde a saída e observe as contagens e a AUROC dos subgrupos. Em seguida, volte a este ponto do README.
+
+### Após a execução — interpretar
+
+A análise é exploratória: subgrupos pequenos e selecionados não permitem concluir equidade ou transportabilidade.
+
 ---
 
 ## Como executar
@@ -226,7 +346,7 @@ A principal contribuição do trabalho é mostrar que melhorar métricas não eq
 1. Baixe o arquivo original `survey.csv` na [página do Kaggle](https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey).
 2. Abra o [notebook no Colab](https://colab.research.google.com/github/danhvf/mental-health-ml-uff/blob/main/Projeto_Saude_Mental_ML.ipynb).
 3. Conecte o ambiente Python (CPU é suficiente). Execute a etapa 00 e selecione o CSV quando solicitado.
-4. Execute as etapas 01–10 em ordem; 11–12 são complementares. Os gráficos e métricas serão calculados novamente. As versões das bibliotecas são impressas no início; pequenas diferenças numéricas podem ocorrer em ambientes diferentes.
+4. Siga as etapas 01–10 alternando com o README; 11–12 são complementares. Os gráficos e métricas serão calculados novamente. As versões das bibliotecas são impressas no início; pequenas diferenças numéricas podem ocorrer em ambientes diferentes.
 
 O CSV bruto permanece fora do GitHub, pois contém texto livre potencialmente sensível. Não exiba comentários ou respostas individuais. O notebook baixa apenas o módulo de modelagem de um commit fixo do próprio repositório.
 
