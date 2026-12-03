@@ -1,136 +1,263 @@
-# Saúde mental no setor de tecnologia — classificação supervisionada (UFF)
+# Saúde mental no setor de tecnologia
+### Classificação supervisionada da busca por tratamento de saúde mental
 
-Projeto de aplicação da disciplina **Introdução ao Aprendizado de Máquina para Saúde**, Instituto de Computação, Universidade Federal Fluminense — 2026.2.
+**Daniel Fontoura** · Instituto de Computação — UFF · Introdução ao Aprendizado de Máquina para Saúde (2026.2)
 
-**Autor:** Daniel Fontoura  
-**Dataset:** [OSMI Mental Health in Tech Survey 2014 — Kaggle](https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey)  
-**Documentação original:** [Open Sourcing Mental Illness (OSMI)](https://www.osmihelp.org/research.html)
+[![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/danhvf/mental-health-ml-uff/blob/main/Projeto_Saude_Mental_ML.ipynb)
 
-> **Alcance:** classificamos **retrospectivamente** se a pessoa respondeu que **já procurou** tratamento (`treatment`). O projeto **não** detecta transtornos mentais, não prevê necessariamente busca futura por atendimento e **não deve ser usado** para classificar trabalhadores ou tomar decisões individuais de RH.
+[Artigo científico (PDF)](artigo/main.pdf) · [Código de modelagem](src/modeling.py) · [Resultados publicados](resultados/resultados.json) · [Dataset OSMI 2014](https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey)
 
-## 1. Motivação e objetivo
+## Roteiro da apresentação
 
-Pergunta principal: **em que medida características e percepções do ambiente de trabalho estão associadas à busca autorrelatada por tratamento de saúde mental entre os respondentes da OSMI 2014?**
+| Etapa | Discussão no README | Demonstração no Colab |
+|---|---|---|
+| 1 | Motivação e evolução da pergunta | 00 — preparar ambiente e CSV |
+| 2 | Dataset e qualidade dos dados | 01 — auditoria e EDA |
+| 3 | Desenho experimental e pré-processamento | 02 — cenários, partição e pipeline |
+| 4 | Modelos e protocolo de validação | 03 — treinamento e seleção |
+| 5 | Métricas e desempenho | 04–05 — tabela, ROC e matrizes |
+| 6 | Ablação e investigação do resultado | 06–07 — comparação e ausências |
+| 7 | Interpretabilidade e incerteza | 08–09 — permutação e bootstrap |
+| 8 | Conclusões e próximos passos | 10 — exportação |
+| Complemento | Comportamento durante treinamento | 11–12 — curvas e subgrupos |
 
-Como experimento complementar, investigamos quanto cresce a capacidade discriminativa quando introduzimos variáveis pessoais e uma pergunta condicional sobre interferência percebida da saúde mental no trabalho. O objetivo científico é comparar a validade das informações usadas, não perseguir a maior métrica sem examinar suas limitações.
+## 1. Motivação e pergunta de pesquisa
 
-## 2. Descrição do dataset
+A saúde mental no setor de tecnologia envolve não apenas características individuais, mas também acesso a cuidados, benefícios oferecidos pelas empresas e percepções sobre a possibilidade de discutir dificuldades no trabalho.
 
-Pesquisa voluntária de 2014 sobre atitudes e experiências de saúde mental no setor de tecnologia:
+A proposta inicial buscava responder:
+
+> É possível prever a probabilidade de um profissional de tecnologia buscar tratamento para saúde mental a partir de características do seu ambiente de trabalho?
+
+Durante a implementação, observamos que o dataset informa se a pessoa **já buscou tratamento**, sem estabelecer quando isso ocorreu em relação às características do trabalho. Podemos estimar a probabilidade de pertencer à classe autorrelatada, mas não validar uma previsão futura a partir deste recorte transversal.
+
+Por isso, preservamos a motivação organizacional e refinamos o alcance da investigação.
+
+**Pergunta principal:** em que medida características e percepções do ambiente de trabalho permitem distinguir retrospectivamente profissionais que declararam já ter buscado tratamento de saúde mental?
+
+**Pergunta complementar:** quanto a inclusão de informações pessoais e familiares melhora essa discriminação, e quanto do ganho adicional está associado à variável `work_interfere`?
+
+O propósito é acadêmico: investigar associações preditivas e discutir potenciais barreiras organizacionais ao cuidado. Não se pretende diagnosticar transtornos, estimar risco clínico futuro ou classificar funcionários para decisões de RH.
+
+## 2. Dataset e análise exploratória
+
+**OSMI Mental Health in Tech Survey (2014)** — pesquisa voluntária, de corte transversal, sobre experiências de saúde mental no setor de tecnologia. Cada linha representa uma resposta ao questionário.
 
 | Característica | Valor |
-| --- | ---: |
-| Observações | **1.259** |
-| Colunas originais | **27** |
-| `treatment=Yes` | **637 (50,6%)** |
-| `treatment=No` | **622 (49,4%)** |
-| Valores anômalos de idade | **8** |
-| Respostas não preenchidas em `work_interfere` | **264** |
-| Formas textuais distintas em `Gender` | **49** |
+|---|---:|
+| Registros | 1.259 |
+| Colunas originais | 27 |
+| `treatment=Yes` | 637 (50,6%) |
+| `treatment=No` | 622 (49,4%) |
+| Idades fora da faixa adotada | 8 |
+| Respostas distintas de gênero | 49 |
+| Ausências em `work_interfere` | 264 |
 
-Fonte: https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey. O Kaggle informa licença **CC BY-SA 4.0** para a versão hospedada. Consulte as condições de atribuição antes de redistribuir a base. O repositório **não versiona o CSV bruto**, pois a coluna `comments` contém relatos livres potencialmente sensíveis. Para executar localmente, baixe `survey.csv` e guarde em `data/survey.csv`.
+A classe positiva indica busca anterior por tratamento, **não prevalência de doença mental**. O equilíbrio do alvo não exigiu reamostragem artificial, mas não elimina o viés de seleção da pesquisa.
 
-### Preparação e pré-processamento
+**Demonstração — Colab 01:** observar distribuição do target, campos ausentes e auditoria da idade e gênero.
 
-- `treatment` convertido em `Yes=1` e `No=0`, sem excluir respondentes.
-- Idades fora da faixa *pré-especificada* de 18 a 90 anos marcadas como ausentes (**8 casos**); a imputação pela mediana ocorre **dentro do pipeline**, ajustada apenas no treino de cada fold.
-- `Gender` livre agrupado com mapeamento conservador: masculino, feminino e outra resposta/ambígua; respostas ambíguas não são adivinhadas. Atributo somente do cenário ampliado.
-- Para categóricas, ausências são uma categoria explícita `Não informado`, seguida de One-Hot Encoding com tolerância a categorias novas.
-- Campos fora do modelo: `Timestamp`, `Country` (caracterização de subgrupos), `state`, `comments` e `Gender` textual bruto. O notebook nunca lista comentários individuais.
-- `work_interfere` **não é imputada como a resposta mais comum**; sua ausência é informativa e é explicitamente investigada na ablação.
+## 3. Desenho experimental e preparação
 
-### Variáveis de cada experimento
+Para preservar a pergunta original, investigamos primeiro o cenário exclusivamente organizacional. Depois ampliamos o conjunto de preditores e avaliamos a retirada de uma variável potencialmente problemática.
 
-**A — Organizacional (18):** `self_employed`, `no_employees`, `remote_work`, `tech_company`, `benefits`, `care_options`, `wellness_program`, `seek_help`, `anonymity`, `leave`, `mental_health_consequence`, `phys_health_consequence`, `coworkers`, `supervisor`, `mental_health_interview`, `phys_health_interview`, `mental_vs_physical`, `obs_consequence`.
+| Cenário | Preditores | Objetivo |
+|---|---:|---|
+| A — Organizacional | 18 | Responder à pergunta principal |
+| B — Ampliado | 22 | Avaliar ganho das informações individuais |
+| Ablação de B | 21 | Investigar o desempenho sem `work_interfere` |
 
-**B — Ampliado (22):** as 18 acima **mais** `Age`, `Gender_group`, `family_history`, `work_interfere`.
+As variáveis de A incluem benefícios (`benefits`), conhecimento das opções de cuidado (`care_options`), programas de bem-estar, trabalho remoto, percepção de consequências e abertura para conversar com colegas ou supervisores. B acrescenta idade, gênero agrupado, histórico familiar e interferência percebida da condição mental no trabalho. A ablação usa regressão logística e mantém as demais 21 variáveis.
 
-**Ablação:** B sem `work_interfere`, mantendo todos os demais preditores.
+<details>
+<summary>Lista completa de preditores</summary>
 
-> Parte das 18 variáveis organizacionais são **percepções e atitudes dos respondentes**, não indicadores auditados das empresas. O desenho transversal não assegura que esses preditores sejam anteriores à busca por tratamento.
+**A (18):** `self_employed`, `no_employees`, `remote_work`, `tech_company`, `benefits`, `care_options`, `wellness_program`, `seek_help`, `anonymity`, `leave`, `mental_health_consequence`, `phys_health_consequence`, `coworkers`, `supervisor`, `mental_health_interview`, `phys_health_interview`, `mental_vs_physical`, `obs_consequence`.
 
-## 3. Modelo de aprendizado de máquina
+**B:** A + `Age`, `Gender_group`, `family_history`, `work_interfere`.
 
-Formalização: cada respondente tem atributos $x_i$ e resposta $y_i\in\{0,1\}$. O algoritmo estima $\hat p_i=P(y_i=1\mid x_i)$ e define $\hat y_i=\mathbb{1}[\hat p_i\geq0,5]$.
+**Ablação:** B sem `work_interfere`.
 
-Na regressão logística, $\hat p_i = 1/(1+e^{-(\beta_0+\beta^\top x_i)})$. São comparadas **Regressão Logística**, **Árvore de Decisão** e **Random Forest**, além do *DummyClassifier* de referência. As árvores usam partições por impureza; a floresta agrega múltiplas árvores. Hiperparâmetros e grades estão no notebook e em `src/modeling.py`.
+</details>
 
-### Validação
+### Pré-processamento
 
-- `train_test_split`: **80% treino (1.007, sendo 509 positivos)** e **20% teste (252, sendo 128 positivos)**, `stratify=y`, `random_state=42`.
-- Dentro dos **1.007** de treino: `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` e `GridSearchCV(scoring='roc_auc')` para ajuste de hiperparâmetros.
-- Transformações e imputações **ajustadas dentro dos folds**; jamais no dataset inteiro antes da CV.
-- Apenas **após a escolha por AUROC de validação cruzada** o conjunto de teste é utilizado para avaliação final. Limiar de classificação **0,5**, definido previamente.
-- Curvas de aprendizado (AUROC em função da quantidade de exemplos de treino) são exibidas como acompanhamento de treinamento. **Não são iterações de épocas de rede neural**.
+- Alvo binário: Yes = 1; No = 0.
+- Idades fora de 18–90 anos são marcadas como ausentes; nenhum respondente é excluído. Imputação por mediana e padronização numérica no pipeline.
+- Gênero: agrupamento conservador das respostas textuais; categorias ambíguas não são adivinhadas.
+- Categóricas: ausências recebem a categoria `Não informado`; One-Hot Encoding transforma categorias em indicadores binários.
+- Excluímos `Timestamp`, `Country`, `state`, `comments` e o gênero textual bruto dos preditores.
 
-### Medidas de desempenho
+A mediana, a padronização e as categorias do encoder são ajustadas **somente nos dados de treino de cada fold**. Isso evita contaminação técnica entre treino e teste. Não resolve, por si só, problemas semânticos das variáveis ou de temporalidade.
 
-- **AUROC:** discriminação por diferentes limiares (principal para seleção).
-- **AUPRC:** área sob a curva precisão-revocação.
-- **Precisão:** $VP/(VP+FP)$.
-- **Recall/sensibilidade:** $VP/(VP+FN)$.
-- **F1:** média harmônica de precisão e recall.
-- **Acurácia:** $(VP+VN)/N$.
-- **Matriz de confusão:** análise explícita de VP, VN, FP e FN.
-- **Intervalos de confiança exploratórios de 95% da AUROC:** 1.000 reamostragens bootstrap do teste; diferença B−A por bootstrap pareado.
+**Demonstração — Colab 02:** inspecionar o pipeline, as features e a separação estratificada.
 
-## 4. Avaliação — resultados efetivamente obtidos
+## 4. Modelagem e validação
 
-Modelos selecionados pela **AUROC média em validação cruzada (apenas treino)**: Regressão Logística nos dois cenários.
+O problema é de classificação binária supervisionada. Para cada respondente, temos um vetor de características $x_i$ e um alvo $y_i$ igual a zero ou um. O modelo estima um score probabilístico $\hat p_i=P(y_i=1\mid x_i)$ e classifica como positivo se $\hat p_i\geq 0{,}5$.
 
-| Cenário / modelo escolhido | AUROC (teste) | AUPRC | Acurácia | Precisão | Recall | F1 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| A — Organizacional / Regressão Logística | **0,698** | 0,731 | 0,663 | 0,675 | 0,648 | 0,661 |
-| B — Ampliado / Regressão Logística | **0,898** | 0,885 | 0,837 | 0,832 | 0,852 | 0,842 |
-| Ablação B sem `work_interfere` / Regressão Logística | **0,758** | 0,765 | 0,714 | 0,733 | 0,688 | 0,710 |
+Na regressão logística, a função sigmoide transforma uma combinação ponderada de atributos em um valor entre zero e um:
 
-**IC95% bootstrap AUROC:** A = [0,629; 0,763]; B = [0,858; 0,933]. Para a diferença **B−A**, estimativa 0,200 e intervalo [0,134; 0,263]. São intervalos exploratórios sobre o único hold-out e **não** incluem toda a incerteza de seleção e treinamento.
+$$\hat p_i = \frac{1}{1+e^{-(\beta_0+\beta^\top x_i)}}$$
 
-No teste, a matriz A apresentou **TN=84, FP=40, FN=45, TP=83**. Para B: **TN=102, FP=22, FN=19, TP=109**. A tabela integral para todos os seis modelos está em `resultados/metricas_modelos.csv`.
+| Algoritmo | Como funciona |
+|---|---|
+| DummyClassifier (prior) | Referência sem aprender relações entre features e alvo |
+| Regressão Logística | Aprende pesos regularizados para combinar atributos |
+| Árvore de Decisão | Divide registros sucessivamente por critérios de impureza |
+| Random Forest | Agrega probabilidades de múltiplas árvores treinadas com aleatoriedade |
 
-**Resultado crítico:** das **264 ausências** de `work_interfere`, **260** coincidem com `treatment=No` e **4** com `Yes`. A ablação mostra que essa resposta condicional domina grande parte do ganho do modelo B. É um **atalho associativo retrospectivo**, não demonstra eficácia clínica nem estabelece ligação causal entre ambiente e tratamento.
+### Protocolo
 
-### Gráficos gerados pelo notebook
+**1.259 respostas → treino (1.007) + teste reservado (252)**
 
-Arquivos em `artigo/figuras/`:
+- Partição estratificada 80/20, semente 42; 509 positivos no treino e 128 no teste.
+- No treino, validação cruzada estratificada com cinco folds: quatro para ajuste, um para validação, alternando a partição.
+- GridSearchCV escolhe hiperparâmetros por AUROC média de validação.
+- Escolha do algoritmo pela mesma métrica, seguida de avaliação no teste reservado.
+- Limiar de classificação fixo de 0,50.
 
-- `01_eda_dataset.png`: classes e ausências;
-- `02_modelos_roc.png`: comparação de AUROC e curvas ROC;
-- `03_matrizes_confusao.png`: erros no hold-out;
-- `04_curvas_aprendizado.png`: tamanho de treino vs. AUROC de treino e CV;
-- `05_importancia_permutacao.png`: importância exploratória por coluna original.
-- `06_evolucao_numero_arvores.png`: AUROC de treino/validação interna conforme aumenta o número de árvores na Random Forest (não são épocas).
+<details>
+<summary>Hiperparâmetros pesquisados</summary>
 
-## 5. Execução e entrega no Google Classroom
+| Modelo | Grade |
+|---|---|
+| Regressão Logística | C: 0,1; 1; 10; class_weight=None |
+| Árvore | max_depth: 3, 5, 8; min_samples_leaf=5 |
+| Random Forest | max_depth: 6, 12, None; min_samples_leaf=2; n_estimators=180 fixo |
 
-No terminal do VS Code, na **raiz do repositório**:
+C é o inverso da intensidade da regularização. As curvas complementares variam o número de árvores separadamente, não na seleção principal.
+
+</details>
+
+**Demonstração — Colab 03:** executar o treinamento, observar as AUROCs de validação e os hiperparâmetros selecionados antes de consultar o teste.
+
+## 5. Avaliação e interpretação das métricas
+
+| Métrica | O que responde |
+|---|---|
+| AUROC (principal) | O modelo tende a ordenar um positivo acima de um negativo? Considera diferentes limiares. |
+| AUPRC (average precision) | Como se comporta a relação entre precisão e recall em diferentes limiares? Implementada como AP. |
+| Acurácia | Qual a proporção total de classificações corretas? |
+| Precisão | Entre os classificados Yes, quantos realmente declararam Yes? |
+| Recall | Entre os que declararam Yes, quantos foram identificados? |
+| F1 | Qual o equilíbrio harmônico entre precisão e recall? |
+
+A AUROC não é acurácia nem mede calibração das probabilidades. A matriz de confusão detalha os acertos e erros em um limiar específico.
+
+### Resultados publicados (teste)
+
+| Cenário | Algoritmo selecionado | AUROC | Acurácia | Precisão | Recall | F1 |
+|---|---|---:|---:|---:|---:|---:|
+| A | Regressão Logística | **0,698** | 0,663 | 0,675 | 0,648 | 0,661 |
+| B | Regressão Logística | **0,898** | 0,837 | 0,832 | 0,852 | 0,842 |
+
+A regressão logística foi selecionada nos dois cenários, com vantagem marginal sobre a Random Forest na validação cruzada. No teste de A, a floresta obteve AUROC de 0,708; isso não justifica trocar a seleção retrospectivamente. Não demonstramos superioridade estatística de uma arquitetura.
+
+No modelo A, 83 verdadeiros positivos e 84 verdadeiros negativos correspondem a 167 acertos em 252 registros (66,3%). Os 45 falsos negativos são respondentes que declararam Yes, mas foram classificados No; não são pacientes cujo transtorno deixou de ser detectado.
+
+**Demonstração — Colab 04–05:** tabela dos seis modelos, baseline, ROC e matrizes. A referência de 0,50 na ROC indica discriminação aleatória.
+
+## 6. Ablação e investigação de work_interfere
+
+O desempenho moderado de A responde à pergunta organizacional. O grande aumento de AUROC em B motivou uma investigação adicional.
+
+| Configuração | AUROC | F1 |
+|---|---:|---:|
+| A — 18 organizacionais | 0,698 | 0,661 |
+| B sem work_interfere — 21 atributos | 0,758 | 0,710 |
+| B completo — 22 atributos | 0,898 | 0,842 |
+
+O ganho descritivo é de cerca de 0,060 ao adicionar idade, gênero e histórico familiar, e de 0,139 ao adicionar a variável condicional. Os modelos são reajustados sem a variável na ablação, portanto essas diferenças não constituem decomposição causal.
+
+**O que é work_interfere?** A pergunta indaga se uma condição de saúde mental, caso exista, interfere no trabalho. Não pergunta se o trabalho causa o transtorno ou a busca por tratamento.
+
+Dos 264 registros sem resposta:
+
+- 260 declararam No em treatment (98,5%).
+- 4 declararam Yes (1,5%).
+
+O padrão de ausência é informativo. A codificação permite ao algoritmo explorar esse sinal, que pode funcionar como atalho associativo. Não sabemos por que cada indivíduo deixou a pergunta em branco.
+
+A AUROC de B não é fictícia, mas responde a uma tarefa ampliada e não deve ser interpretada como desempenho das variáveis organizacionais isoladamente.
+
+**Demonstração — Colab 06–07:** gráfico de AUROC nos três cenários e tabela cruzada de work_interfere com treatment.
+
+## 7. Interpretabilidade e incerteza
+
+### Importância por permutação
+
+Embaralhamos uma coluna de cada vez no teste e medimos a queda média da AUROC (12 repetições). Quanto maior a queda, mais o modelo depende daquela informação neste conjunto.
+
+No cenário A, destacam-se `care_options` (0,0692) e `benefits` (0,0308). Em B, `work_interfere` domina com queda média de 0,2550. Esses valores não são percentuais de risco nem estimativas causais.
+
+**Demonstração — Colab 08:** comparar os gráficos de importância em A e B.
+
+### Incerteza
+
+| Estimativa | IC95% bootstrap exploratório |
+|---|---|
+| AUROC A = 0,698 | [0,629; 0,763] |
+| AUROC B = 0,898 | [0,858; 0,933] |
+| Diferença B − A = 0,200 | [0,134; 0,263] |
+
+Reamostramos os registros do teste com reposição 1.000 vezes. A diferença usa os mesmos índices para os dois modelos (bootstrap pareado). Os intervalos são condicionais aos modelos treinados e ao único teste, sem capturar toda a incerteza da seleção e treinamento.
+
+**Demonstração — Colab 09:** calcular os intervalos. Colab 11, complementar: curvas de aprendizado e número de árvores, sem confundir com épocas de treinamento.
+
+## 8. Conclusões e próximos passos
+
+**Resposta à pergunta principal:** na amostra OSMI 2014, características e percepções do trabalho têm capacidade discriminativa moderada para classificar retrospectivamente o histórico de busca por tratamento (AUROC 0,698).
+
+**Resposta complementar:** informações pessoais e familiares acrescentaram sinal (0,758 sem work_interfere). O desempenho de 0,898 no cenário completo depende fortemente da pergunta condicional e do seu padrão de ausência.
+
+**Limites:** amostragem voluntária e não representativa, autorrelato, dados transversais de 2014, possível causalidade reversa, ausência de identificador para verificar respostas duplicadas e falta de validação externa. Parte das variáveis organizacionais mede percepções, não políticas auditadas. Não há evidência de causalidade, diagnóstico ou previsão futura validada. Não utilizar para decisões individuais de RH.
+
+**Evolução da proposta inicial:** para estudar a busca futura por tratamento, seria necessário um desenho longitudinal: medir características e histórico inicial em t0, acompanhar novos episódios de busca por tratamento em t1 e validar o modelo em outras populações e períodos. Mesmo nesse desenho, causalidade exigiria investigação adicional.
+
+A principal contribuição do trabalho é mostrar que melhorar métricas não equivale automaticamente a responder melhor à pergunta científica.
+
+---
+
+## Como executar
+
+### Google Colab (apresentação)
+
+1. Baixe o arquivo original `survey.csv` na [página do Kaggle](https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey).
+2. Abra o [notebook no Colab](https://colab.research.google.com/github/danhvf/mental-health-ml-uff/blob/main/Projeto_Saude_Mental_ML.ipynb).
+3. Conecte o ambiente Python (CPU é suficiente). Execute a etapa 00 e selecione o CSV quando solicitado.
+4. Execute as etapas 01–10 em ordem; 11–12 são complementares. Os gráficos e métricas serão calculados novamente. As versões das bibliotecas são impressas no início; pequenas diferenças numéricas podem ocorrer em ambientes diferentes.
+
+O CSV bruto permanece fora do GitHub, pois contém texto livre potencialmente sensível. Não exiba comentários ou respostas individuais. O notebook baixa apenas o módulo de modelagem de um commit fixo do próprio repositório.
+
+### Execução local
 
 ```bash
 python -m venv .venv
-# Windows (PowerShell): .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
+# Windows: .venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-# Copie o survey.csv baixado do Kaggle para data/survey.csv
+# Coloque survey.csv em data/survey.csv
 jupyter notebook Projeto_Saude_Mental_ML.ipynb
 ```
 
-Clique em **Run All** no notebook (ou execute em VS Code com kernel do ambiente). Os resultados são gravados em `resultados/`. Se estiver usando este pacote de trabalho em ZIP, já há um arquivo CSV local incluído para teste; **não o submeta ao GitHub**: o `.gitignore` o exclui.
-
-Para gerar novamente as tabelas do artigo após executar o notebook:
+Execute a partir da raiz do repositório. Para regenerar o artigo após executar todas as etapas, inclusive as curvas complementares:
 
 ```bash
 python artigo/atualizar_resultados.py
 ```
 
-O artigo foi elaborado com o **template LaTeX da disciplina**, em `artigo/main.tex`, com citações no `artigo/referencias.bib` e figuras reais. Abra a pasta `artigo` em um projeto Overleaf (Upload Project) e compile com **pdfLaTeX + BibTeX**; o PDF de referência já está disponível localmente em `artigo/main.pdf`.
+### Arquivos e reprodutibilidade
 
-A instrução do professor solicita no **Google Classroom o link de um repositório público do GitHub** que contenha **README.md e o notebook `.ipynb` executável**. Procedimento: publicar o projeto, conferir o link numa janela anônima e entregá-lo pelo Classroom. O artigo pode seguir o fluxo de envio específico informado pelo professor; a orientação do Classroom anexada não determina por si só que o PDF do artigo substitua o repositório.
+- [Notebook executável](Projeto_Saude_Mental_ML.ipynb): demonstração prática.
+- [Implementação](src/modeling.py) e [testes](tests/test_pipeline.py): pipeline e verificações unitárias.
+- [Métricas completas](resultados/metricas_modelos.csv) e [resultados JSON](resultados/resultados.json): resultados do experimento publicado.
+- [Figuras](artigo/figuras/): gráficos gerados pelo notebook.
+- [Artigo LaTeX](artigo/main.tex) e [bibliografia](artigo/referencias.bib).
 
-## 6. Conclusão e limitações
+A apresentação reorganiza o notebook e o README sem modificar os algoritmos, a amostra, a grade de hiperparâmetros ou os resultados publicados do artigo.
 
-Há associação preditiva moderada entre respostas organizacionais e histórico autorrelatado de busca por tratamento na amostra OSMI 2014. Informações individuais elevam a discriminação, mas a variável condicional `work_interfere` responde pela maior parte do salto. O estudo é transversal e voluntário, não representativo da população de TI, não dispõe de verificação de duplicatas ou validação externa e não estima diagnóstico, riscos futuros ou efeitos de intervenções. O melhor uso desta pesquisa é **discussão acadêmica sobre preditores, métricas, potencial vazamento semântico e ética**, ou estudos agregados sobre barreiras institucionais com consentimento e governança.
-
-## Referências essenciais
+## Referências
 
 - Open Sourcing Mental Illness. *Mental Health in Tech Survey* (2014). https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey
 - McGrath et al. (2023). *Disclosure of Mental Health Problems or Suicidality at Work: A Systematic Review*. https://doi.org/10.3390/ijerph20085548
