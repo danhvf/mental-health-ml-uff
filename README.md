@@ -254,7 +254,7 @@ No cenário A, destacam-se `care_options` (0,0692) e `benefits` (0,0308). Em B, 
 
 Reamostramos os registros do teste com reposição 1.000 vezes. A diferença usa os mesmos índices para os dois modelos (bootstrap pareado). Os intervalos são condicionais aos modelos treinados e ao único teste, sem capturar toda a incerteza da seleção e treinamento.
 
-**Implementação no Colab — 09.1:** Intervalos de confiança da AUROC e da diferença pareada entre os cenários.
+**Implementação no Colab — 09.1:** Visualização da AUROC e dos intervalos de confiança de A, B e da diferença pareada B − A. Os pontos representam as estimativas no teste e as barras horizontais indicam os limites do IC95%.
 
 ### Intervalos de confiança
 
@@ -298,9 +298,11 @@ A validação em outras populações e períodos, a avaliação de calibração 
 
 ### Conclusão
 
-A proposta inicial investigava se características do ambiente de trabalho permitiriam prever a probabilidade de um profissional buscar tratamento de saúde mental. Como a OSMI 2014 registra apenas o histórico autorrelatado de tratamento, a investigação foi delimitada à classificação retrospectiva desse histórico.
+A proposta inicial investigava se características do ambiente de trabalho permitiriam prever a probabilidade de um profissional buscar tratamento de saúde mental no futuro. Entretanto, a principal limitação identificada durante a implementação foi o desenho transversal da OSMI 2014: o questionário registra se o respondente já buscou tratamento, mas não informa quando essa busca ocorreu em relação às características do trabalho. Assim, não é possível determinar se os atributos observados antecederam o desfecho, nem validar uma previsão futura com os dados disponíveis.
 
-Os resultados indicam que **as características e percepções organizacionais apresentam capacidade discriminativa moderada**, com AUROC de 0,698 no cenário A. A inclusão de idade, gênero e histórico familiar elevou a AUROC para 0,758. Já o cenário ampliado completo alcançou 0,898, mas a análise de ablação e o padrão de respostas ausentes demonstraram que grande parte desse ganho está associada à variável `work_interfere`, uma pergunta condicional próxima ao fenômeno estudado.
+Essa limitação motivou a reformulação da pergunta de pesquisa, preservando o foco organizacional: em que medida características e percepções do ambiente de trabalho permitem distinguir profissionais que declararam já ter buscado tratamento de saúde mental? A classificação retrospectiva permite investigar essa associação com o desfecho efetivamente registrado, sem atribuir ao modelo uma capacidade de previsão temporal que não foi avaliada.
+
+Os resultados indicam que **as características e percepções organizacionais apresentam capacidade discriminativa moderada**, com AUROC de 0,698 no cenário A. A inclusão de idade, gênero e histórico familiar elevou a AUROC para 0,758. O cenário ampliado completo alcançou 0,898, mas a análise de ablação indica que grande parte desse ganho está associada à variável `work_interfere`. A natureza condicional da pergunta e seu padrão de respostas ausentes ajudam a compreender esse resultado, embora suas contribuições não tenham sido isoladas separadamente.
 
 Dessa forma, o cenário organizacional responde mais diretamente à pergunta principal, enquanto os cenários ampliados evidenciam o valor informacional dos atributos individuais e os cuidados necessários na sua seleção. Os resultados sustentam associações preditivas na amostra estudada, mas não estabelecem causalidade, não identificam transtornos mentais e não validam uma previsão futura de busca por tratamento. O modelo não se destina a decisões individuais de RH.
 
