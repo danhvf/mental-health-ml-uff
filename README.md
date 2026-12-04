@@ -9,7 +9,7 @@
 
 ## Estrutura do estudo e implementação
 
-O README apresenta a fundamentação, a metodologia e a discussão dos resultados. O notebook contém a implementação reproduzível, com a mesma numeração de etapas. As etapas 11 e 12 constituem análises complementares.
+O README apresenta a fundamentação, a metodologia e a discussão dos resultados. O notebook contém a implementação reproduzível, com a mesma numeração de etapas. A sequência termina com a discussão das limitações, dos trabalhos futuros e das conclusões.
 
 | Etapa | Células do Colab | Implementação e resultados |
 |---|---|---|
@@ -23,9 +23,8 @@ O README apresenta a fundamentação, a metodologia e a discussão dos resultado
 | [07 — work_interfere](#etapa-07) | 07.1 | Tabela cruzada e ausências |
 | [08 — Permutação](#etapa-08) | 08.1 | Importância dos atributos |
 | [09 — Bootstrap](#etapa-09) | 09.1 | Intervalos de confiança |
-| [10 — Conclusão e exportação](#etapa-10) | 10.1 | Arquivos gerados |
-| [11 — Curvas de aprendizagem](#etapa-11) | 11.1–11.2 | Complementar |
-| [12 — Subgrupos por país](#etapa-12) | 12.1 | Complementar |
+| [10 — Curvas de aprendizagem](#etapa-10) | 10.1 | AUROC de treino e validação por tamanho amostral |
+| [11 — Discussão e conclusão](#etapa-11) | 11.1 | Exportação dos resultados e encerramento |
 
 <a name="etapa-00"></a>
 
@@ -148,7 +147,7 @@ $$\hat p_i = \frac{1}{1+e^{-(\beta_0+\beta^\top x_i)}}$$
 | Árvore | max_depth: 3, 5, 8; min_samples_leaf=5 |
 | Random Forest | max_depth: 6, 12, None; min_samples_leaf=2; n_estimators=180 fixo |
 
-C é o inverso da intensidade da regularização. As curvas complementares variam o número de árvores separadamente, não na seleção principal.
+C é o inverso da intensidade da regularização. A Random Forest utiliza 180 árvores em todas as configurações da busca.
 
 </details>
 
@@ -269,45 +268,43 @@ Os intervalos dizem respeito ao desempenho neste conjunto de teste, condicionado
 
 <a name="etapa-10"></a>
 
-## 10 — Conclusões, próximos passos e exportação
+## 10 — Curvas de aprendizagem
 
-**Resposta à pergunta principal:** na amostra OSMI 2014, características e percepções do trabalho têm capacidade discriminativa moderada para classificar retrospectivamente o histórico de busca por tratamento (AUROC 0,698).
+As curvas de aprendizagem avaliam como o desempenho dos modelos selecionados varia conforme aumenta a quantidade de registros disponíveis para treinamento. A AUROC é calculada tanto nos dados de treino quanto nos folds de validação, sem utilizar o conjunto de teste.
 
-**Resposta complementar:** informações pessoais e familiares acrescentaram sinal (0,758 sem work_interfere). O desempenho de 0,898 no cenário completo depende fortemente da pergunta condicional e do seu padrão de ausência.
+**Implementação no Colab — 10.1:** Curvas de aprendizagem dos cenários A e B.
 
-**Limites:** amostragem voluntária e não representativa, autorrelato, dados transversais de 2014, possível causalidade reversa, ausência de identificador para verificar respostas duplicadas e falta de validação externa. Parte das variáveis organizacionais mede percepções, não políticas auditadas. Não há evidência de causalidade, diagnóstico ou previsão futura validada. Não utilizar para decisões individuais de RH.
-
-**Evolução da proposta inicial:** para estudar a busca futura por tratamento, seria necessário um desenho longitudinal: medir características e histórico inicial em t0, acompanhar novos episódios de busca por tratamento em t1 e validar o modelo em outras populações e períodos. Mesmo nesse desenho, causalidade exigiria investigação adicional.
-
-A principal contribuição do trabalho é mostrar que melhorar métricas não equivale automaticamente a responder melhor à pergunta científica.
-
-**Implementação no Colab — 10.1:** Exportação dos resultados numéricos e arquivos de apoio ao artigo.
-
-Os resultados exportados permitem a reprodução das tabelas e figuras utilizadas no artigo científico.
+A comparação entre as curvas permite investigar se o modelo apresenta dificuldades de generalização. Uma diferença persistente entre treino e validação pode indicar sobreajuste, enquanto a estabilização da validação pode sugerir ganhos limitados com o aumento da amostra. Esses gráficos são diagnósticos de aprendizagem e não comprovam ausência de sobreajuste. O eixo horizontal representa quantidade de exemplos, não épocas de treinamento.
 
 <a name="etapa-11"></a>
 
-## 11 — Complemento — curvas de aprendizagem e número de árvores
+## 11 — Discussão e conclusão
 
-A análise complementar examina a AUROC em função da quantidade de amostras e do número de árvores. Essas curvas usam apenas o treino e a validação interna; não representam épocas de redes neurais.
+**Implementação no Colab — 11.1:** Exportação das métricas e dos resultados agregados para reprodução das tabelas do artigo.
 
-**Implementação no Colab — 11.1 e 11.2:** Curvas de aprendizagem e desempenho em função do número de árvores.
+### Limitações do estudo
 
-### Análise das curvas
+A principal limitação é o desenho transversal da pesquisa. As características do ambiente de trabalho e o histórico de busca por tratamento foram registrados no mesmo questionário, sem informações suficientes para estabelecer qual ocorreu primeiro. Por exemplo, pessoas que já buscaram tratamento podem conhecer melhor os benefícios oferecidos pela empresa. Portanto, as associações identificadas não permitem inferir causalidade nem validar a previsão de uma busca futura por tratamento.
 
-A diferença entre as curvas de treino e validação permite investigar indícios de sobreajuste, mas não comprova sua ausência. O número de árvores da busca principal continua fixado em 180.
+A amostra também é voluntária, não probabilística e foi coletada em 2014, com predomínio de respondentes dos Estados Unidos. As respostas são autorrelatadas, parte das variáveis organizacionais representa percepções individuais e o agrupamento de gênero reduz a diversidade das respostas originais. A ausência de um identificador individual impede confirmar se houve respostas duplicadas.
 
-<a name="etapa-12"></a>
+Por fim, a avaliação foi realizada em um conjunto de teste interno à própria pesquisa, sem validação externa ou avaliação de calibração. Os intervalos de confiança são exploratórios e não incorporam toda a incerteza do treinamento e da seleção dos modelos. A variável condicional `work_interfere` exemplifica como a proximidade de um preditor com o desfecho pode elevar o desempenho sem ampliar, na mesma proporção, a capacidade de responder à pergunta original.
 
-## 12 — Complemento — análise exploratória por país
+### Trabalhos futuros
 
-O país não foi utilizado como preditor. A análise complementar compara a discriminação no teste de respondentes dos EUA e de outros países.
+Para investigar a pergunta original em sua dimensão temporal, seria necessário um estudo longitudinal prospectivo. As características organizacionais, pessoais e o histórico de saúde mental seriam registrados em um momento inicial, e os mesmos participantes seriam acompanhados para identificar novos episódios de busca por tratamento. Assim, seria possível avaliar se informações disponíveis antes do desfecho ajudam a prever sua ocorrência posterior.
 
-**Implementação no Colab — 12.1:** Contagens e AUROC dos subgrupos por país.
+A validação em outras populações e períodos, a avaliação de calibração e a análise de subgrupos com amostras adequadas também contribuiriam para verificar a generalização. Mesmo com acompanhamento longitudinal, a demonstração de efeitos causais exigiria um desenho de pesquisa apropriado.
 
-### Limitações da análise por subgrupos
+### Conclusão
 
-A análise é exploratória: subgrupos pequenos e selecionados não permitem concluir equidade ou transportabilidade.
+A proposta inicial investigava se características do ambiente de trabalho permitiriam prever a probabilidade de um profissional buscar tratamento de saúde mental. Como a OSMI 2014 registra apenas o histórico autorrelatado de tratamento, a investigação foi delimitada à classificação retrospectiva desse histórico.
+
+Os resultados indicam que **as características e percepções organizacionais apresentam capacidade discriminativa moderada**, com AUROC de 0,698 no cenário A. A inclusão de idade, gênero e histórico familiar elevou a AUROC para 0,758. Já o cenário ampliado completo alcançou 0,898, mas a análise de ablação e o padrão de respostas ausentes demonstraram que grande parte desse ganho está associada à variável `work_interfere`, uma pergunta condicional próxima ao fenômeno estudado.
+
+Dessa forma, o cenário organizacional responde mais diretamente à pergunta principal, enquanto os cenários ampliados evidenciam o valor informacional dos atributos individuais e os cuidados necessários na sua seleção. Os resultados sustentam associações preditivas na amostra estudada, mas não estabelecem causalidade, não identificam transtornos mentais e não validam uma previsão futura de busca por tratamento. O modelo não se destina a decisões individuais de RH.
+
+**A contribuição central do estudo é demonstrar que o aumento do desempenho de um modelo de Machine Learning precisa ser interpretado em relação à natureza das variáveis e à pergunta científica que motivou sua construção.**
 
 ---
 
@@ -318,7 +315,7 @@ A análise é exploratória: subgrupos pequenos e selecionados não permitem con
 1. Baixe o arquivo original `survey.csv` na [página do Kaggle](https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey).
 2. Abra o [notebook no Colab](https://colab.research.google.com/github/danhvf/mental-health-ml-uff/blob/main/Projeto_Saude_Mental_ML.ipynb).
 3. Conecte o ambiente Python (CPU é suficiente). Execute a etapa 00 e selecione o CSV quando solicitado.
-4. A execução sequencial das etapas 01–10 reproduz a análise principal; 11–12 são complementares. Os gráficos e métricas serão calculados novamente. As versões das bibliotecas são impressas no início; pequenas diferenças numéricas podem ocorrer em ambientes diferentes.
+4. A execução sequencial das etapas 01–11 reproduz a análise completa. Os gráficos e métricas serão calculados novamente. As versões das bibliotecas são impressas no início; pequenas diferenças numéricas podem ocorrer em ambientes diferentes.
 
 O CSV bruto permanece fora do GitHub, pois contém texto livre potencialmente sensível. O notebook não exibe comentários ou respostas individuais. O notebook baixa apenas o módulo de modelagem de um commit fixo do próprio repositório.
 
@@ -333,7 +330,7 @@ pip install -r requirements.txt
 jupyter notebook Projeto_Saude_Mental_ML.ipynb
 ```
 
-Execute a partir da raiz do repositório. Para regenerar o artigo após executar todas as etapas, inclusive as curvas complementares:
+Execute a partir da raiz do repositório. Para regenerar as tabelas e macros do artigo após executar todas as etapas:
 
 ```bash
 python artigo/atualizar_resultados.py
