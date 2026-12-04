@@ -9,11 +9,11 @@
 
 ## Estrutura do estudo e implementação
 
-O README apresenta a fundamentação, a metodologia e a discussão dos resultados. O notebook contém a implementação reproduzível, com a mesma numeração de etapas. A sequência termina com a discussão das limitações, dos trabalhos futuros e das conclusões.
+O README apresenta a fundamentação, a metodologia e a discussão dos resultados. O notebook contém a implementação reproduzível, com a mesma numeração de etapas. A sequência termina com a discussão das limitações, dos trabalhos futuros, da conclusão e da comparação com estudos relacionados.
 
 | Etapa | Células do Colab | Implementação e resultados |
 |---|---|---|
-| [00 — Motivação e trabalhos relacionados](#etapa-00) | 00.1–00.2 | Configuração do ambiente e carregamento do CSV |
+| [00 — Motivação](#etapa-00) | 00.1–00.2 | Configuração do ambiente e carregamento do CSV |
 | [01 — Dataset e EDA](#etapa-01) | 01.1–01.2 | Auditoria e gráficos |
 | [02 — Cenários e pipeline](#etapa-02) | 02.1 | Features e partição |
 | [03 — Treinamento](#etapa-03) | 03.1 | Tabela de seleção por CV |
@@ -24,7 +24,7 @@ O README apresenta a fundamentação, a metodologia e a discussão dos resultado
 | [08 — Permutação](#etapa-08) | 08.1 | Importância dos atributos |
 | [09 — Bootstrap](#etapa-09) | 09.1 | Intervalos de confiança |
 | [10 — Curvas de aprendizagem](#etapa-10) | 10.1 | AUROC de treino e validação por tamanho amostral |
-| [11 — Discussão e conclusão](#etapa-11) | 11.1 | Exportação dos resultados e encerramento |
+| [11 — Discussão e conclusão](#etapa-11) | 11.1 | Exportação dos resultados, conclusão e comparação com a literatura |
 
 <a name="etapa-00"></a>
 
@@ -47,27 +47,6 @@ Por isso, preservamos a motivação organizacional e refinamos o alcance da inve
 **Implementação no Colab — 00.1 e 00.2:** configuração do ambiente, disponibilização do CSV e importação das bibliotecas.
 
 O propósito é acadêmico: investigar associações preditivas e discutir potenciais barreiras organizacionais ao cuidado. Não se pretende diagnosticar transtornos, estimar risco clínico futuro ou classificar funcionários para decisões de RH.
-
-### Trabalhos relacionados
-
-As revisões de [McGrath et al. (2023)](https://doi.org/10.3390/ijerph20085548) e [Toth et al. (2023)](https://doi.org/10.1136/bmjopen-2022-067126) fundamentam a investigação de suporte, comunicação e estigma no trabalho. Dois estudos computacionais aproximam essa discussão da tarefa de classificação.
-
-**[Chung e Teo (2023)](https://doi.org/10.1186/s40708-022-00180-6)** utilizaram a OSMI 2014 e o mesmo alvo `treatment`. Selecionaram oito atributos, incluindo `work_interfere`, cujas ausências foram substituídas por "Don't know". O Gradient Boosting obteve a maior acurácia final (88,80%); a Regressão Logística alcançou 84,00%, com recall de 87,88%. Embora os autores discutam potencial diagnóstico, o alvo registra busca por tratamento, não a presença de um transtorno.
-
-**[Pendyala e Kim (2024)](https://doi.org/10.3390/electronics13061025)** descrevem experimentos com a OSMI 2014, definindo o alvo em termos de diagnóstico autorrelatado. Com SHAP e LIME, identificaram contribuições contraintuitivas de categorias de interferência no trabalho, mesmo em modelos com boas métricas. Concluíram que a avaliação deve incluir explicações sobre as informações utilizadas nas previsões. A descrição do alvo não coincide com a coluna `treatment` do CSV utilizado neste projeto; por isso, a comparação é metodológica, não uma equivalência de desfechos.
-
-### Comparação direta
-
-| Aspecto | Chung e Teo (2023) | Pendyala e Kim (2024) | Presente estudo |
-|---|---|---|---|
-| Objetivo | Comparar classificadores | Examinar confiabilidade e explicabilidade | Avaliar o sinal organizacional e a contribuição individual |
-| Alvo | `treatment`, interpretado como problema mental | Diagnóstico, segundo o artigo | Histórico autorrelatado de tratamento |
-| Avaliação | Acurácia; CV de 10 folds repetida 14 vezes | Divisão 70/30; SHAP e LIME | Divisão 80/20; CV de 5 folds; AUROC, ablação e permutação |
-| Achado principal | Gradient Boosting: 88,80% de acurácia | Métricas altas podem coexistir com atribuições contraintuitivas | AUROC: 0,698 (A), 0,758 (ablação), 0,898 (B) |
-
-A Regressão Logística de Chung e Teo apresentou acurácia de 84,00%, próxima dos 83,73% do cenário B deste estudo. Essa proximidade é descritiva: atributos, pré-processamento, partições e protocolos diferem, e não permitem estabelecer superioridade. Não se deve comparar diretamente a acurácia de um artigo com a AUROC de outro.
-
-A contribuição específica deste estudo é separar as variáveis organizacionais das individuais, reajustar o modelo sem `work_interfere` e investigar sua não resposta. Os achados complementam a preocupação de Pendyala e Kim com a confiabilidade das métricas, sem demonstrar novidade absoluta ou replicação dos resultados daqueles autores.
 
 <a name="etapa-01"></a>
 
@@ -305,29 +284,42 @@ A comparação entre as curvas permite investigar se o modelo apresenta dificuld
 
 ### Limitações do estudo
 
-A principal limitação é o desenho transversal da pesquisa. As características do ambiente de trabalho e o histórico de busca por tratamento foram registrados no mesmo questionário, sem informações suficientes para estabelecer qual ocorreu primeiro. Por exemplo, pessoas que já buscaram tratamento podem conhecer melhor os benefícios oferecidos pela empresa. Portanto, as associações identificadas não permitem inferir causalidade nem validar a previsão de uma busca futura por tratamento.
+A principal limitação é o desenho transversal da OSMI 2014: as características do trabalho e o histórico de tratamento foram registrados no mesmo questionário. Não se sabe se os atributos antecederam a busca por tratamento, o que impede validar previsões futuras ou estabelecer causalidade.
 
-A amostra também é voluntária, não probabilística e foi coletada em 2014, com predomínio de respondentes dos Estados Unidos. As respostas são autorrelatadas, parte das variáveis organizacionais representa percepções individuais e o agrupamento de gênero reduz a diversidade das respostas originais. A ausência de um identificador individual impede confirmar se houve respostas duplicadas.
-
-Por fim, a avaliação foi realizada em um conjunto de teste interno à própria pesquisa, sem validação externa ou avaliação de calibração. Os intervalos de confiança são exploratórios e não incorporam toda a incerteza do treinamento e da seleção dos modelos. A variável condicional `work_interfere` exemplifica como a proximidade de um preditor com o desfecho pode elevar o desempenho sem ampliar, na mesma proporção, a capacidade de responder à pergunta original.
+A amostra é voluntária, baseada em autorrelato e concentrada nos Estados Unidos. Parte dos atributos representa percepções individuais; o agrupamento de gênero reduz a diversidade das respostas e a ausência de identificadores impede confirmar duplicidades. A avaliação utiliza um teste interno, sem validação externa ou análise de calibração, e os intervalos bootstrap não incorporam toda a incerteza do treinamento e da seleção dos modelos.
 
 ### Trabalhos futuros
 
-Para investigar a pergunta original em sua dimensão temporal, seria necessário um estudo longitudinal prospectivo. As características organizacionais, pessoais e o histórico de saúde mental seriam registrados em um momento inicial, e os mesmos participantes seriam acompanhados para identificar novos episódios de busca por tratamento. Assim, seria possível avaliar se informações disponíveis antes do desfecho ajudam a prever sua ocorrência posterior.
-
-A validação em outras populações e períodos, a avaliação de calibração e a análise de subgrupos com amostras adequadas também contribuiriam para verificar a generalização. Mesmo com acompanhamento longitudinal, a demonstração de efeitos causais exigiria um desenho de pesquisa apropriado.
+Um estudo longitudinal prospectivo permitiria registrar características organizacionais e individuais em um momento inicial e acompanhar os participantes para identificar buscas posteriores por tratamento. A validação em outras populações e períodos, a análise de calibração e a avaliação de subgrupos complementariam essa investigação. A demonstração de causalidade exigiria um desenho apropriado.
 
 ### Conclusão
 
-A proposta inicial investigava se características do ambiente de trabalho permitiriam prever a probabilidade de um profissional buscar tratamento de saúde mental no futuro. Entretanto, a principal limitação identificada durante a implementação foi o desenho transversal da OSMI 2014: o questionário registra se o respondente já buscou tratamento, mas não informa quando essa busca ocorreu em relação às características do trabalho. Assim, não é possível determinar se os atributos observados antecederam o desfecho, nem validar uma previsão futura com os dados disponíveis.
+A proposta inicial buscava prever a probabilidade de um profissional procurar tratamento de saúde mental a partir de características do ambiente de trabalho. Como a base informa apenas se o indivíduo já buscou tratamento, sem estabelecer a ordem temporal dos eventos, a pergunta foi reformulada para a **classificação retrospectiva do histórico autorrelatado de tratamento**, preservando o foco organizacional.
 
-Essa limitação motivou a reformulação da pergunta de pesquisa, preservando o foco organizacional: em que medida características e percepções do ambiente de trabalho permitem distinguir profissionais que declararam já ter buscado tratamento de saúde mental? A classificação retrospectiva permite investigar essa associação com o desfecho efetivamente registrado, sem atribuir ao modelo uma capacidade de previsão temporal que não foi avaliada.
+O cenário A apresentou capacidade discriminativa moderada (AUROC de **0,698**). A inclusão de idade, gênero e histórico familiar elevou a AUROC para **0,758**, enquanto o cenário completo alcançou **0,898**. A ablação, a permutação e o padrão de não resposta indicam forte dependência de `work_interfere`, sem isolar separadamente a contribuição das ausências e das respostas válidas.
 
-Os resultados indicam que **as características e percepções organizacionais apresentam capacidade discriminativa moderada**, com AUROC de 0,698 no cenário A. A inclusão de idade, gênero e histórico familiar elevou a AUROC para 0,758. O cenário ampliado completo alcançou 0,898, mas a análise de ablação indica que grande parte desse ganho está associada à variável `work_interfere`. A natureza condicional da pergunta e seu padrão de respostas ausentes ajudam a compreender esse resultado, embora suas contribuições não tenham sido isoladas separadamente.
+O cenário A responde mais diretamente à pergunta organizacional. Os cenários ampliados demonstram o ganho preditivo das informações individuais e a necessidade de interpretar criticamente os atributos utilizados. Os resultados não validam diagnóstico, causalidade, previsão futura ou decisões individuais de RH.
 
-Dessa forma, o cenário organizacional responde mais diretamente à pergunta principal, enquanto os cenários ampliados evidenciam o valor informacional dos atributos individuais e os cuidados necessários na sua seleção. Os resultados sustentam associações preditivas na amostra estudada, mas não estabelecem causalidade, não identificam transtornos mentais e não validam uma previsão futura de busca por tratamento. O modelo não se destina a decisões individuais de RH.
+**Melhorar o desempenho de um modelo não significa necessariamente responder melhor à pergunta científica.**
 
-**A contribuição central do estudo é demonstrar que o aumento do desempenho de um modelo de Machine Learning precisa ser interpretado em relação à natureza das variáveis e à pergunta científica que motivou sua construção.**
+### Trabalhos relacionados
+
+As revisões de [McGrath et al. (2023)](https://doi.org/10.3390/ijerph20085548) e [Toth et al. (2023)](https://doi.org/10.1136/bmjopen-2022-067126) fundamentam a relevância do suporte, da comunicação e do estigma no ambiente de trabalho. Os estudos computacionais abaixo permitem comparar mais diretamente as abordagens de Machine Learning.
+
+| Aspecto | [Chung e Teo (2023)](https://doi.org/10.1186/s40708-022-00180-6) | [Pendyala e Kim (2024)](https://doi.org/10.3390/electronics13061025) | Presente estudo |
+|---|---|---|---|
+| Base informada | OSMI 2014 | OSMI 2014 | OSMI 2014 |
+| Alvo | Histórico de tratamento (`treatment`) | Diagnóstico, conforme descrito no artigo | Histórico de tratamento (`treatment`) |
+| Objetivo | Comparar classificadores | Investigar a confiabilidade das previsões | Avaliar a contribuição dos atributos |
+| Método | Seleção de oito atributos; CV de 10 folds, repetida 14 vezes | Divisão 70/30; SHAP e LIME | Divisão 80/20; CV de 5 folds; ablação e permutação |
+| Resultado | Gradient Boosting: 88,80% de acurácia | Atribuições contraintuitivas em modelos com boas métricas | AUROC de 0,698 (A), 0,758 (ablação) e 0,898 (B) |
+| Conclusão | Gradient Boosting apresentou a maior acurácia | Métricas elevadas não garantem confiabilidade | Métricas elevadas não garantem aderência à pergunta científica |
+
+**Comparação com Chung e Teo:** a Regressão Logística obteve 84,00% de acurácia e 87,88% de recall, próximos dos 83,73% e 85,16% do cenário B deste estudo. Ambos incluem `work_interfere`, mas o presente trabalho investiga também seu efeito preditivo por ablação. Protocolos, atributos e pré-processamento distintos impedem afirmar superioridade.
+
+**Comparação com Pendyala e Kim:** os autores questionam a confiabilidade das previsões diante de contribuições contraintuitivas relacionadas à interferência no trabalho. O presente estudo complementa essa discussão ao retirar `work_interfere`, reajustar o modelo e investigar as respostas ausentes. Como o alvo descrito pelos autores não é equivalente ao deste estudo, a comparação é metodológica, não numérica.
+
+**Diferencial:** a separação entre atributos organizacionais e individuais permite investigar não apenas quanto o modelo discrimina, mas quais informações sustentam o desempenho e sua relação com a pergunta de pesquisa. Não se reivindica ineditismo absoluto.
 
 ---
 
