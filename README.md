@@ -5,7 +5,7 @@
 
 [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/danhvf/mental-health-ml-uff/blob/main/Projeto_Saude_Mental_ML.ipynb)
 
-[Artigo científico (PDF)](artigo/main.pdf) · [Código de modelagem](src/modeling.py) · [Resultados publicados](resultados/resultados.json) · [Dataset OSMI 2014](https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey)
+[Artigo científico (LaTeX atualizado)](artigo/main.tex) · [PDF da versão anterior](artigo/main.pdf) · [Código de modelagem](src/modeling.py) · [Resultados publicados](resultados/resultados.json) · [Dataset OSMI 2014](https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey)
 
 ## Estrutura do estudo e implementação
 
@@ -13,7 +13,7 @@ O README apresenta a fundamentação, a metodologia e a discussão dos resultado
 
 | Etapa | Células do Colab | Implementação e resultados |
 |---|---|---|
-| [00 — Motivação](#etapa-00) | 00.1–00.2 | Configuração do ambiente e carregamento do CSV |
+| [00 — Motivação e trabalhos relacionados](#etapa-00) | 00.1–00.2 | Configuração do ambiente e carregamento do CSV |
 | [01 — Dataset e EDA](#etapa-01) | 01.1–01.2 | Auditoria e gráficos |
 | [02 — Cenários e pipeline](#etapa-02) | 02.1 | Features e partição |
 | [03 — Treinamento](#etapa-03) | 03.1 | Tabela de seleção por CV |
@@ -47,6 +47,27 @@ Por isso, preservamos a motivação organizacional e refinamos o alcance da inve
 **Implementação no Colab — 00.1 e 00.2:** configuração do ambiente, disponibilização do CSV e importação das bibliotecas.
 
 O propósito é acadêmico: investigar associações preditivas e discutir potenciais barreiras organizacionais ao cuidado. Não se pretende diagnosticar transtornos, estimar risco clínico futuro ou classificar funcionários para decisões de RH.
+
+### Trabalhos relacionados
+
+As revisões de [McGrath et al. (2023)](https://doi.org/10.3390/ijerph20085548) e [Toth et al. (2023)](https://doi.org/10.1136/bmjopen-2022-067126) fundamentam a investigação de suporte, comunicação e estigma no trabalho. Dois estudos computacionais aproximam essa discussão da tarefa de classificação.
+
+**[Chung e Teo (2023)](https://doi.org/10.1186/s40708-022-00180-6)** utilizaram a OSMI 2014 e o mesmo alvo `treatment`. Selecionaram oito atributos, incluindo `work_interfere`, cujas ausências foram substituídas por "Don't know". O Gradient Boosting obteve a maior acurácia final (88,80%); a Regressão Logística alcançou 84,00%, com recall de 87,88%. Embora os autores discutam potencial diagnóstico, o alvo registra busca por tratamento, não a presença de um transtorno.
+
+**[Pendyala e Kim (2024)](https://doi.org/10.3390/electronics13061025)** descrevem experimentos com a OSMI 2014, definindo o alvo em termos de diagnóstico autorrelatado. Com SHAP e LIME, identificaram contribuições contraintuitivas de categorias de interferência no trabalho, mesmo em modelos com boas métricas. Concluíram que a avaliação deve incluir explicações sobre as informações utilizadas nas previsões. A descrição do alvo não coincide com a coluna `treatment` do CSV utilizado neste projeto; por isso, a comparação é metodológica, não uma equivalência de desfechos.
+
+### Comparação direta
+
+| Aspecto | Chung e Teo (2023) | Pendyala e Kim (2024) | Presente estudo |
+|---|---|---|---|
+| Objetivo | Comparar classificadores | Examinar confiabilidade e explicabilidade | Avaliar o sinal organizacional e a contribuição individual |
+| Alvo | `treatment`, interpretado como problema mental | Diagnóstico, segundo o artigo | Histórico autorrelatado de tratamento |
+| Avaliação | Acurácia; CV de 10 folds repetida 14 vezes | Divisão 70/30; SHAP e LIME | Divisão 80/20; CV de 5 folds; AUROC, ablação e permutação |
+| Achado principal | Gradient Boosting: 88,80% de acurácia | Métricas altas podem coexistir com atribuições contraintuitivas | AUROC: 0,698 (A), 0,758 (ablação), 0,898 (B) |
+
+A Regressão Logística de Chung e Teo apresentou acurácia de 84,00%, próxima dos 83,73% do cenário B deste estudo. Essa proximidade é descritiva: atributos, pré-processamento, partições e protocolos diferem, e não permitem estabelecer superioridade. Não se deve comparar diretamente a acurácia de um artigo com a AUROC de outro.
+
+A contribuição específica deste estudo é separar as variáveis organizacionais das individuais, reajustar o modelo sem `work_interfere` e investigar sua não resposta. Os achados complementam a preocupação de Pendyala e Kim com a confiabilidade das métricas, sem demonstrar novidade absoluta ou replicação dos resultados daqueles autores.
 
 <a name="etapa-01"></a>
 
@@ -349,6 +370,9 @@ python artigo/atualizar_resultados.py
 ## Referências
 
 - Open Sourcing Mental Illness. *Mental Health in Tech Survey* (2014). https://www.kaggle.com/datasets/osmi/mental-health-in-tech-survey
+- Chung, J.; Teo, J. (2023). *Single classifier vs. ensemble machine learning approaches for mental health prediction*. https://doi.org/10.1186/s40708-022-00180-6
+- Pendyala, V.; Kim, H. (2024). *Assessing the Reliability of Machine Learning Models Applied to the Mental Health Domain Using Explainable AI*. https://doi.org/10.3390/electronics13061025
+- Toth et al. (2023). *Evidence for the effectiveness of interventions to reduce mental health related stigma in the workplace: a systematic review*. https://doi.org/10.1136/bmjopen-2022-067126
 - McGrath et al. (2023). *Disclosure of Mental Health Problems or Suicidality at Work: A Systematic Review*. https://doi.org/10.3390/ijerph20085548
 - Collins et al. (2024). *TRIPOD+AI Statement*. https://doi.org/10.1136/bmj-2023-078378
 - Pedregosa et al. (2011). *Scikit-learn: Machine Learning in Python*. https://jmlr.org/papers/v12/pedregosa11a.html
